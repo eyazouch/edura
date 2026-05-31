@@ -1,0 +1,112 @@
+version: '3.9'
+
+services:
+
+  # ─── Frontend Edura ───────────────────────────────────────
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - VITE_GROUP_B=http://group-b:8002
+      - VITE_GROUP_CG=http://group-cg:8000
+      - VITE_GROUP_D=http://group-d:8003
+      - VITE_GROUP_E=http://group-e:8004
+      - VITE_GROUP_F=http://group-f:8005
+      - VITE_WS_CG=ws://group-cg:8000
+    depends_on:
+      - group-cg
+    networks:
+      - edura-network
+
+  # ─── Groupe C+G — RAG Chat (F3 + F9) ─────────────────────
+  group-cg:
+    build:
+      context: ../rag-chat
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - OLLAMA_BASE_URL=http://ollama:11434
+      - OLLAMA_MODEL=llama3
+      - MONGO_URL=mongodb://mongo:27017
+    depends_on:
+      - mongo
+      - ollama
+    networks:
+      - edura-network
+
+  # ─── MongoDB ─────────────────────────────────────────────
+  mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - edura-network
+
+  # ─── ChromaDB ────────────────────────────────────────────
+  chromadb:
+    image: chromadb/chroma:latest
+    ports:
+      - "8010:8000"
+    volumes:
+      - chroma-data:/chroma/chroma
+    networks:
+      - edura-network
+
+  # ─── Ollama ──────────────────────────────────────────────
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    networks:
+      - edura-network
+
+  # ─── Placeholders autres groupes ─────────────────────────
+  # Remplacer par les vrais Dockerfiles de chaque groupe
+  group-b:
+    image: python:3.11-slim
+    command: python -m http.server 8002
+    ports:
+      - "8002:8002"
+    networks:
+      - edura-network
+
+  group-d:
+    image: python:3.11-slim
+    command: python -m http.server 8003
+    ports:
+      - "8003:8003"
+    networks:
+      - edura-network
+
+  group-e:
+    image: python:3.11-slim
+    command: python -m http.server 8004
+    ports:
+      - "8004:8004"
+    networks:
+      - edura-network
+
+  group-f:
+    image: python:3.11-slim
+    command: python -m http.server 8005
+    ports:
+      - "8005:8005"
+    networks:
+      - edura-network
+
+networks:
+  edura-network:
+    driver: bridge
+
+volumes:
+  mongo-data:
+  chroma-data:
+  ollama-data:
